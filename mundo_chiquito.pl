@@ -114,7 +114,7 @@ cumple(Cond, Mostro) :-
     Cond =.. [Op, Caracteristica, Valor],
     member(Op, [=, \=, <, >, =<, >=]),
     mascara(Caracteristica, Mostro, ValMostro),
-    comparar(Op, ValMostro, Valor).
+    comparar(Op, Caracteristica, ValMostro, Valor).
 
 % como si fuese una mascara de bits, estoy extrayendo el valor ed cada atributo de un mostro 
 mascara(nivel,    mostro(_, Nivel, _, _),    Nivel).
@@ -123,9 +123,27 @@ mascara(poder,    mostro(_, _, _, Poder),    Poder).
 
 % aqui es la parte donde se asegura de que los operadores se usan asi y no de otra forma
 % para no tener que lanzar errores, no esto seguro de si debo usar number o el otro que no me acuerdo como se llama
-comparar(=,  X, Y) :- X = Y.
-comparar(\=, X, Y) :- X \= Y.
-comparar(<,  X, Y) :- number(X), number(Y), X < Y.
-comparar(>,  X, Y) :- number(X), number(Y), X > Y.
-comparar(=<, X, Y) :- number(X), number(Y), X =< Y.
-comparar(>=, X, Y) :- number(X), number(Y), X >= Y.
+
+comparar(=,  Car, X, Y) :- valor_compatible(Car, Y), X = Y.
+comparar(\=, Car, X, Y) :- valor_compatible(Car, Y), X \= Y.
+
+% comparaciones de orden: solo tienen sentido en características numéricas
+comparar(<,  Car, X, Y) :-
+    member(Car, [nivel, poder]),
+    number(X), number(Y),
+    X < Y.
+
+comparar(>,  Car, X, Y) :-
+    member(Car, [nivel, poder]),
+    number(X), number(Y),
+    X > Y.
+
+comparar(=<, Car, X, Y) :-
+    member(Car, [nivel, poder]),
+    number(X), number(Y),
+    X =< Y.
+
+comparar(>=, Car, X, Y) :-
+    member(Car, [nivel, poder]),
+    number(X), number(Y),
+    X >= Y.

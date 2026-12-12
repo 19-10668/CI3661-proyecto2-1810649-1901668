@@ -1,1 +1,1 @@
-- las pruebas unitarias del caso 1 y 2 de ternas duplicadas fueron generadas con Gémini
+- las pruebas unitarias de ternas duplicadas y condiciones sin sentido fueron generadas con Gémini.

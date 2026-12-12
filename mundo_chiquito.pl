@@ -69,3 +69,22 @@ imprimir_ternas([]).
 imprimir_ternas([[M, P, B] | Resto]) :-
     format('~w ~w ~w~n', [M, P, B]),
     imprimir_ternas(Resto).
+
+
+
+cadena_minima(X, X, [X]).
+cadena_minima(X, Y, Camino) :-
+    bfs([[Inicio]], Fin, Inv), reverse(Inv, Camino).
+
+
+bfs([[Fin | Resto] | _], Fin, [Fin | Resto]).
+bfs([[Actual | Resto] | Cola], Fin, Camino) :-
+    findall([Sig, Actual | Resto],
+        ( compatibles(Actual, Sig),
+            \+ member(Sig, [Actual | Resto]) ),
+        Nuevos),
+    append(Cola, Nuevos, Cola2), % al final
+    bfs(Cola2, Fin, Camino).
+
+
+cartas(Cond, L):-

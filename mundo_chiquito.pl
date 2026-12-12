@@ -322,7 +322,81 @@ tokenizar(Texto, Tokens) :-
     maplist(normalizar_token, PartesNoVacias, Tokens).
 
 normalizar_token(Str, Num) :-
-    number_string(Num, Str), !. % corte verde: si es número, no hace falta probar atom_string/2
+    number_string(Num, Str), !. % corte verde: si es numero, no hace falta probar atom_string/2
 
 normalizar_token(Str, Atomo) :-
     atom_string(Atomo, Str).
+
+
+
+
+
+consulta(ternas(M)) -->
+    [ternas, con, M],
+    { atom(M) }.
+
+consulta(puentes(M, B)) -->
+    [puentes, de, M, a, B],
+    { atom(M), atom(B) }.
+
+consulta(cadena(X, Y)) -->
+    [cadena, de, X, a, Y],
+    { atom(X), atom(Y) }.
+
+consulta(cartas(Cond)) -->
+    [cartas, con],
+    expr_o(Cond).
+
+consulta(cuantas(Cond)) -->
+    [cuantas, cartas, con],
+    expr_o(Cond).
+
+% --- Precedencia
+% Menor precedencia
+expr_o(Expr) -->
+    expr_y(Izq),
+    resto_o(Izq, Expr).
+
+resto_o(Acc, Expr) -->
+    [o],
+    expr_y(Der),
+    resto_o(Acc o Der, Expr).
+resto_o(Expr, Expr) -->
+    [].
+
+% Precedencia intermedia
+expr_y(Expr) -->
+    expr_no(Izq),
+    resto_y(Izq, Expr).
+
+resto_y(Acc, Expr) -->
+    [y],
+    expr_no(Der),
+    resto_y(Acc y Der, Expr).
+resto_y(Expr, Expr) -->
+    [].
+
+% Mayor precedencia
+expr_no(no Expr) -->
+    [no],
+    expr_no(Expr).
+expr_no(Cond) -->
+    cond_simple(Cond).
+
+% --- Condiciones simples ---
+% esto ta malo pa donde vaya pero ahorita resuleve
+cond_simple(Car > Val) -->
+    [Car, mayor, que, Val],
+    { caracteristica(Car) }.
+
+cond_simple(Car < Val) -->
+    [Car, menor, que, Val],
+    { caracteristica(Car) }.
+
+cond_simple(Car = Val) -->
+    [Car, Val],
+    { caracteristica(Car) }.
+
+caracteristica(nivel).
+caracteristica(atributo).
+caracteristica(poder).

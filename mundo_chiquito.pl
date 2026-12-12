@@ -193,9 +193,10 @@ escribir_hechos(Flujo) :-
 
 % cadena_minima(+X, +Y, -Cadena)
 % Modos de uso: (+, +, -), (+, +, +)
-% Lectura declarativa: Cadena es una lista de mostros del catálogo de longitud mínima que comienza en X,
+% Lectura declarativa: Cadena es una lista de mostros del catálogo de longitud minima que comienza en X,
 % termina en Y y en la que cada par consecutivo es compatible.
-% Corte verde: la cláusula base es mutuamente excluyente con X \== Y en la segunda cláusula; evita generar caminos no mínimos en backtracking.
+% Corte verde: la cláusula base es mutuamente excluyente con X \== Y en la segunda cláusula; evita generar caminos no minimos en backtracking.
+
 cadena_minima(X, X, [X]) :-
     mostro(X, _, _, _), !.
 cadena_minima(X, Y, Camino) :-
@@ -205,10 +206,12 @@ cadena_minima(X, Y, Camino) :-
     bfs([[X]], Y, [X], Inv),
     reverse(Inv, Camino).
 
+
 % bfs(+Cola, +Fin, +Visitados, -Camino)
 % Modos de uso: (+, +, +, -)
-% Lectura declarativa: Camino es el recorrido más corto (en orden inverso) desde Cola hasta Fin,
+% Lectura declarativa: Camino es el recorrido mas corto (en orden inverso) desde Cola hasta Fin,
 % basado en el BFS de clase con lista de Visitados para evitar explorar nodos repetidos.
+
 bfs([[Fin | Resto] | _], Fin, _, [Fin | Resto]).
 bfs([[Actual | Resto] | Cola], Fin, Visitados, Camino) :-
     Actual \== Fin,
@@ -267,7 +270,7 @@ mascara(poder,    mostro(_, _, _, Poder),    Poder).
 
 % valor_compatible(+Caracteristica, +Valor)
 % Modos de uso: (+, +)
-% Lectura declarativa: Tiene éxito si Valor corresponde al tipo esperado por Caracteristica.
+% Lectura declarativa: Tiene exito si Valor corresponde al tipo esperado por Caracteristica.
 valor_compatible(nivel, V)    :- number(V).
 valor_compatible(poder, V)    :- number(V).
 valor_compatible(atributo, V) :- atom(V).
@@ -301,3 +304,25 @@ comparar(>=, Car, X, Y) :-
     member(Car, [nivel, poder]),
     number(X), number(Y),
     X >= Y.
+
+
+
+% ------------------------------------- D G C ------------------------------------
+
+
+leer_consulta(Texto, Consulta) :-
+    tokenizar(Texto, Tokens),
+    phrase(consulta(Consulta), Tokens).
+
+
+tokenizar(Texto, Tokens) :-
+    string_lower(Texto, Minusculas),
+    split_string(Minusculas, " \t\r\n", " \t\r\n.,¿?¡!", Partes),
+    exclude(=( ""), Partes, PartesNoVacias),
+    maplist(normalizar_token, PartesNoVacias, Tokens).
+
+normalizar_token(Str, Num) :-
+    number_string(Num, Str), !. % corte verde: si es número, no hace falta probar atom_string/2
+
+normalizar_token(Str, Atomo) :-
+    atom_string(Atomo, Str).

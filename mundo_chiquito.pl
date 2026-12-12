@@ -97,7 +97,7 @@ cartas(Cond, L) :-
     ), ListaDesordenada),
     sort(ListaDesordenada, L).
 
-
+% CONDICIONES COMPLEJAS
 cumple(no C, Mostro) :-
     \+ cumple(C, Mostro).
 
@@ -108,6 +108,7 @@ cumple(C1 y C2, Mostro) :-
 cumple(C1 o C2, Mostro) :-
     ( cumple(C1, Mostro) ; cumple(C2, Mostro)).
 
+% CONDICIONES SIMPLES
 %  Caracteristica | Op | Valor
 cumple(Cond, Mostro) :-
     Cond =.. [Op, Caracteristica, Valor],
@@ -121,7 +122,7 @@ mascara(atributo, mostro(_, _, Atributo, _), Atributo).
 mascara(poder,    mostro(_, _, _, Poder),    Poder).
 
 % aqui es la parte donde se asegura de que los operadores se usan asi y no de otra forma
-% para no tener que lanzar errores, no esto seguro de si debo usar number o 
+% para no tener que lanzar errores, no esto seguro de si debo usar number o el otro que no me acuerdo como se llama
 comparar(=,  X, Y) :- X = Y.
 comparar(\=, X, Y) :- X \= Y.
 comparar(<,  X, Y) :- number(X), number(Y), X < Y.

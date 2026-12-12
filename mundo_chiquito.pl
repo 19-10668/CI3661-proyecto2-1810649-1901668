@@ -76,7 +76,7 @@ cadena_minima(X, X, [X]).
 cadena_minima(X, Y, Camino) :-
     bfs([[Inicio]], Fin, Inv), reverse(Inv, Camino).
 
-
+% este es un copia y pega del bfs que aparece en las laminas de clase jejeje... y funciona
 bfs([[Fin | Resto] | _], Fin, [Fin | Resto]).
 bfs([[Actual | Resto] | Cola], Fin, Camino) :-
     findall([Sig, Actual | Resto],
@@ -87,4 +87,44 @@ bfs([[Actual | Resto] | Cola], Fin, Camino) :-
     bfs(Cola2, Fin, Camino).
 
 
-cartas(Cond, L):-
+
+
+
+cartas(Cond, L) :-
+    findall(Nombre, (
+        mostro(Nombre, Nivel, Atributo, Poder),
+        cumple(Cond, mostro(Nombre, Nivel, Atributo, Poder))
+    ), ListaDesordenada),
+    sort(ListaDesordenada, L).
+
+
+cumple(no C, Mostro) :-
+    \+ cumple(C, Mostro).
+
+cumple(C1 y C2, Mostro) :-
+    cumple(C1, Mostro),
+    cumple(C2, Mostro).
+
+cumple(C1 o C2, Mostro) :-
+    ( cumple(C1, Mostro) ; cumple(C2, Mostro)).
+
+%  Caracteristica | Op | Valor
+cumple(Cond, Mostro) :-
+    Cond =.. [Op, Caracteristica, Valor],
+    member(Op, [=, \=, <, >, =<, >=]),
+    mascara(Caracteristica, Mostro, ValMostro),
+    comparar(Op, ValMostro, Valor).
+
+% como si fuese una mascara de bits, estoy extrayendo el valor ed cada atributo de un mostro 
+mascara(nivel,    mostro(_, Nivel, _, _),    Nivel).
+mascara(atributo, mostro(_, _, Atributo, _), Atributo).
+mascara(poder,    mostro(_, _, _, Poder),    Poder).
+
+% aqui es la parte donde se asegura de que los operadores se usan asi y no de otra forma
+% para no tener que lanzar errores, no esto seguro de si debo usar number o 
+comparar(=,  X, Y) :- X = Y.
+comparar(\=, X, Y) :- X \= Y.
+comparar(<,  X, Y) :- number(X), number(Y), X < Y.
+comparar(>,  X, Y) :- number(X), number(Y), X > Y.
+comparar(=<, X, Y) :- number(X), number(Y), X =< Y.
+comparar(>=, X, Y) :- number(X), number(Y), X >= Y.

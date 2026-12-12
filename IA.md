@@ -1,0 +1,1 @@
+- las pruebas unitarias del caso 1 y 2 de ternas duplicadas fueron generadas con Gémini

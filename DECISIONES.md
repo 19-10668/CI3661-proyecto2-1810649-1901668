@@ -46,3 +46,12 @@
     - El primer camino que alcanza el destino tiene longitud mínima garantizada, y el corte verde en el caso base trivial (`X == Y`) evita dejar puntos de elección abiertos en el intérprete.
   - **Negativas:**
     - Se requiere actualizar y concatenar la lista `Visitados` en cada paso de expansión mediante `findall/3` y `append/3`, añadiendo un parámetro extra al predicado auxiliar `bfs/4`.
+
+
+## D-005 DGC, presedencia correcta, recursion izquierda
+*redactado por:* [Gastón]
+
+- ***Contexto:*** si hacemos que la gramatica tenga recursion a la izquierda, morimos, porque el programa se quedaria pegado en un bucle infinito, entonces hay que hacer que la gramatica no tenga recursion izquierda. Ademas, los operadores "o", "y", "no" se les debe dar explisitamente una presedencia 
+- ***Opciones:*** podemos crear las expresiones expr_o/1 expr_y/1 expr_no/1 donde reciban la exprsion hecha de una vez con los sinbolos terminales y ni terminales oooo podemos a probechar y eliminar la recursion de la regla escribiendo una regla intermedia que sea la recursiva 
+- ***Decisión:*** logicamente, elegimos lasegunda. Si le soy sincero, no hubo mucho que considerar aqui, pues prolog no usa algo como LALR, sino que como ya tenemos el bactracking que hacemos sobre el arbol, y que las DCG se traduzcan de una vez a clausulas, pues es muy directo escribir gramaticas aqui
+- ***Consecuencias:*** esto nos permite seguir escribiendo las reglas con las mismas expresiones de simbolos no terinales y terminales, ed decir, sigue siendo super legible, ademas de que eliminamos la recursion izquierda, y de recontrapaso, el arbol que se construye ya muestra la asociatividad/precedencia del "no", el "y" y "o" en ese orden

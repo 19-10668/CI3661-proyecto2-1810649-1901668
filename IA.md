@@ -1,0 +1,1 @@
+- las pruebas unitarias de ternas duplicadas y condiciones sin sentido fueron generadas con Gémini.

@@ -74,7 +74,7 @@ imprimir_ternas([[M, P, B] | Resto]) :-
 
 cadena_minima(X, X, [X]).
 cadena_minima(X, Y, Camino) :-
-    bfs([[Inicio]], Fin, Inv), reverse(Inv, Camino).
+    bfs([[X]], Y, Inv), reverse(Inv, Camino).
 
 % este es un copia y pega del bfs que aparece en las laminas de clase :P jejeje... y funciona
 bfs([[Fin | Resto] | _], Fin, [Fin | Resto]).

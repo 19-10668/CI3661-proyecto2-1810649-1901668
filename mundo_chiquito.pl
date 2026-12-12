@@ -189,26 +189,43 @@ escribir_hechos(Flujo) :-
     forall(en_mano(N),               format(Flujo, '~q.~n', [en_mano(N)])).
 
 
+% ------------------------------------------------- Búsqueda en anchura
 
-
-cadena_minima(X, X, [X]).
+% cadena_minima(+X, +Y, -Cadena)
+% Modos de uso: (+, +, -), (+, +, +)
+% Lectura declarativa: Cadena es una lista de mostros del catálogo de longitud mínima que comienza en X,
+% termina en Y y en la que cada par consecutivo es compatible.
+% Corte verde: la cláusula base es mutuamente excluyente con X \== Y en la segunda cláusula; evita generar caminos no mínimos en backtracking.
+cadena_minima(X, X, [X]) :-
+    mostro(X, _, _, _), !.
 cadena_minima(X, Y, Camino) :-
-    bfs([[X]], Y, Inv), reverse(Inv, Camino).
+    X \== Y,
+    mostro(X, _, _, _),
+    mostro(Y, _, _, _),
+    bfs([[X]], Y, [X], Inv),
+    reverse(Inv, Camino).
 
-% este es un copia y pega del bfs que aparece en las laminas de clase :P jejeje... y funciona
-bfs([[Fin | Resto] | _], Fin, [Fin | Resto]).
-bfs([[Actual | Resto] | Cola], Fin, Camino) :-
+% bfs(+Cola, +Fin, +Visitados, -Camino)
+% Modos de uso: (+, +, +, -)
+% Lectura declarativa: Camino es el recorrido más corto (en orden inverso) desde Cola hasta Fin,
+% basado en el BFS de clase con lista de Visitados para evitar explorar nodos repetidos.
+bfs([[Fin | Resto] | _], Fin, _, [Fin | Resto]).
+bfs([[Actual | Resto] | Cola], Fin, Visitados, Camino) :-
+    Actual \== Fin,
     findall([Sig, Actual | Resto],
         ( compatibles(Actual, Sig),
-            \+ member(Sig, [Actual | Resto]) ),
+          \+ member(Sig, Visitados) ),
         Nuevos),
-    append(Cola, Nuevos, Cola2), % al final
-    bfs(Cola2, Fin, Camino).
+    findall(Sig, member([Sig | _], Nuevos), NuevosVisitados),
+    append(Visitados, NuevosVisitados, Visitados2),
+    append(Cola, Nuevos, Cola2),
+    bfs(Cola2, Fin, Visitados2, Camino).
 
+% ------------------------------------------------- Consultas lógicas
 
-
-
-
+% cartas(+Cond, -L)
+% Modos de uso: (+, -)
+% Lectura declarativa: L es la lista ordenada y sin duplicados de los nombres de mostros del catálogo que satisfacen la condición Cond.
 cartas(Cond, L) :-
     findall(Nombre, (
         mostro(Nombre, Nivel, Atributo, Poder),
@@ -216,6 +233,11 @@ cartas(Cond, L) :-
     ), ListaDesordenada),
     sort(ListaDesordenada, L).
 
+
+
+% cumple(+Cond, +Mostro)
+% Modos de uso: (+, +)
+% Lectura declarativa: El término Mostro satisface la condición lógica o relacional Cond.
 % CONDICIONES COMPLEJAS
 cumple(no C, Mostro) :-
     \+ cumple(C, Mostro).
@@ -235,14 +257,27 @@ cumple(Cond, Mostro) :-
     mascara(Caracteristica, Mostro, ValMostro),
     comparar(Op, Caracteristica, ValMostro, Valor).
 
+% mascara(+Caracteristica, +Mostro, -Valor)
+% Modos de uso: (+, +, -)
+% Lectura declarativa: Extrae el Valor correspondiente a Caracteristica dentro de la estructura Mostro.
 % como si fuese una mascara de bits, estoy extrayendo el valor ed cada atributo de un mostro 
 mascara(nivel,    mostro(_, Nivel, _, _),    Nivel).
 mascara(atributo, mostro(_, _, Atributo, _), Atributo).
 mascara(poder,    mostro(_, _, _, Poder),    Poder).
 
-% aqui es la parte donde se asegura de que los operadores se usan asi y no de otra forma
-% para no tener que lanzar errores, no esto seguro de si debo usar number o el otro que no me acuerdo como se llama
+% valor_compatible(+Caracteristica, +Valor)
+% Modos de uso: (+, +)
+% Lectura declarativa: Tiene éxito si Valor corresponde al tipo esperado por Caracteristica.
+valor_compatible(nivel, V)    :- number(V).
+valor_compatible(poder, V)    :- number(V).
+valor_compatible(atributo, V) :- atom(V).
 
+% aqui es la parte donde se asegura de que los operadores se usan asi y no de otra forma
+% para no tener que lanzar errores
+
+% comparar(+Op, +Caracteristica, +ValMostro, +Valor)
+% Modos de uso: (+, +, +, +)
+% Lectura declarativa: Evalúa la comparación Op entre ValMostro y Valor verificando compatibilidad de tipos.
 comparar(=,  Car, X, Y) :- valor_compatible(Car, Y), X = Y.
 comparar(\=, Car, X, Y) :- valor_compatible(Car, Y), X \= Y.
 

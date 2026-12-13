@@ -309,28 +309,38 @@ comparar(>=, Car, X, Y) :-
 
 % ------------------------------------- D G C ------------------------------------
 
-
+% leer_consulta(+Texto, -Consulta)
+% Modos de uso: (+, -)
+% Lectura declarativa: Consulta es el término estructurado de Prolog correspondiente a la oración en español Texto.
+% Corte verde: la gramática estratificada determina una única derivación válida para cada consulta bien formada; evita buscar alternativas redundantes.
 leer_consulta(Texto, Consulta) :-
+    string(Texto),
     tokenizar(Texto, Tokens),
-    phrase(consulta(Consulta), Tokens).
+    phrase(consulta(Consulta), Tokens), !.
 
-
+% tokenizar(+Texto, -Tokens)
+% Modos de uso: (+, -)
+% Lectura declarativa: Normaliza Texto a minúsculas, lo divide por espacios en blanco y convierte cada palabra en número o átomo.
 tokenizar(Texto, Tokens) :-
     string_lower(Texto, Minusculas),
     split_string(Minusculas, " \t\r\n", " \t\r\n.,¿?¡!", Partes),
     exclude(=( ""), Partes, PartesNoVacias),
     maplist(normalizar_token, PartesNoVacias, Tokens).
 
+% normalizar_token(+Str, -Token)
+% Modos de uso: (+, -)
+% Lectura declarativa: Convierte Str en número si representa un valor numérico, o en átomo en caso contrario.
+% Corte verde: mutuamente excluyente con \+ number_string(_, Str) en la segunda cláusula.
 normalizar_token(Str, Num) :-
-    number_string(Num, Str), !. % corte verde: si es numero, no hace falta probar atom_string/2
-
+    number_string(Num, Str), !.
 normalizar_token(Str, Atomo) :-
+    \+ number_string(_, Str),
     atom_string(Atomo, Str).
 
 
-
-
-
+% consulta(-Consulta)//
+% Modos de uso: (-)
+% Lectura declarativa: Reconoce las cinco formas de oración en español definidas en la especificación.
 consulta(ternas(M)) -->
     [ternas, con, M],
     { atom(M) }.
@@ -348,11 +358,16 @@ consulta(cartas(Cond)) -->
     expr_o(Cond).
 
 consulta(cuantas(Cond)) -->
-    [cuantas, cartas, con],
+    [Palabra, cartas, con],
+    { member(Palabra, [cuántas, cuantas]) },
     expr_o(Cond).
 
 % --- Precedencia
 % Menor precedencia
+
+% expr_o(-Expr)//
+% Modos de uso: (-)
+% Lectura declarativa: Analiza disyunciones conectadas por 'o' (menor precedencia), asociando a la izquierda.
 expr_o(Expr) -->
     expr_y(Izq),
     resto_o(Izq, Expr).
@@ -365,6 +380,10 @@ resto_o(Expr, Expr) -->
     [].
 
 % Precedencia intermedia
+
+% expr_y(-Expr)//
+% Modos de uso: (-)
+% Lectura declarativa: Analiza conjunciones conectadas por 'y' (precedencia intermedia), asociando a la izquierda.
 expr_y(Expr) -->
     expr_no(Izq),
     resto_y(Izq, Expr).
@@ -377,6 +396,10 @@ resto_y(Expr, Expr) -->
     [].
 
 % Mayor precedencia
+
+% expr_no(-Expr)//
+% Modos de uso: (-)
+% Lectura declarativa: Analiza negaciones prefijas 'no' (mayor precedencia) o condiciones simples.
 expr_no(no Expr) -->
     [no],
     expr_no(Expr).
@@ -384,19 +407,27 @@ expr_no(Cond) -->
     cond_simple(Cond).
 
 % --- Condiciones simples ---
-% esto ta malo pa donde vaya pero ahorita resuleve
+% cond_simple(-Cond)//
+% Modos de uso: (-)
+% Lectura declarativa: Traduce una condición simple en español a un término Car Op Val válido según el tipo de característica.
 cond_simple(Car > Val) -->
     [Car, mayor, que, Val],
-    { caracteristica(Car) }.
+    { caracteristica(Car), number(Val) }.
 
 cond_simple(Car < Val) -->
     [Car, menor, que, Val],
-    { caracteristica(Car) }.
+    { caracteristica(Car), number(Val) }.
 
 cond_simple(Car = Val) -->
     [Car, Val],
-    { caracteristica(Car) }.
+    { caracteristica(Car), number(Val) }.
 
+cond_simple(atributo = Val) -->
+    [atributo, Val],
+    { atom(Val) }.
+
+% caracteristica(?Car)
+% Modos de uso: (+), (-)
+% Lectura declarativa: Tiene éxito si Car es una característica numérica (nivel o poder).
 caracteristica(nivel).
-caracteristica(atributo).
 caracteristica(poder).

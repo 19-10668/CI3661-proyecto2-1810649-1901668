@@ -1,21 +1,25 @@
-## D-001 Comparaciones son sentido
-*redactado por:* [Gastón]
+## D-001 Comparaciones sin sentido en consultas
+*Redactado por:* [Gastón]
 
-- ***Contexto:*** diagmos que escribimos artibuto > luz, esta comparacion no tiene ningun sintido pues no le tenemos un orfen a los atributos
-- ***Opciones:*** podiamos darle algun tipo de peso/orden a los atributos para que comparaciones tuvieran algun sentido que nosotros dictaminacemos, o no, y simplemente hacer que dichas comparaciones no se puedan hacer, es decir, que se tomen como un error de forma segura, asi cuanod busquemos en cartas una comparacion sin sentido simplemente decuelva una lista vacia
-- ***Desicion:*** elegimos la segunda opcion, hacer errores seguros
-- ***Consecuencias:*** no tenemos que inventarnos un sistema arbitrario para los atributos y, ademas de ser un pelin mas de trabajo, tal vez, podria ser una nueva cosa a considerar para mundo chiquito, lo cual seria un error estraño de tratar.
+- ***Contexto:*** Si alguien escribe una condición como `atributo > luz`, la comparación no tiene sentido porque los atributos del juego (luz, fuego, agua, etc.) no tienen un orden numérico ni jerárquico entre sí.
+- ***Opciones:***
+  1. Inventar un orden o peso arbitrario para los atributos para que esas comparaciones evaluaran a verdadero o falso según nuestro criterio.
+  2. Tratar las comparaciones incompatibles como fallos seguros, de modo que al consultar `cartas/2` con una expresión sin sentido simplemente devuelva una lista vacía.
+- ***Decisión:*** Elegimos la segunda opción: hacer que las comparaciones entre tipos incompatibles fallen de forma segura sin lanzar errores ni inventar reglas extra.
+- ***Consecuencias:*** Nos evitamos introducir un sistema arbitrario que el enunciado no pide y que podría generar comportamientos inesperados al combinar condiciones compuestas con `y`, `o` y `no`.
 
-## D-002 duplicados
-*redactado por:* [Gastón]
+## D-002 Eliminación de duplicados y ordenamiento en `mundo_chiquito/0`
+*Redactado por:* [Gastón]
 
-- ***Contexto:*** En mundo_chiquito/0 se deben imprimir todas las jugadas válidas terna(M, P, B) sin repetido y en orden lexicográfico. Si no se hace nada, los duplicados aparecen en terna/3, pues si se tienen cartas repetidas, digamos en_mazo(P, _) y en_mazo(B, _), el backtraking va a impmir la misma terna para P y B
-- ***Opciones:*** podiamos filtrar los duplicados manualmente a punta de pura recursion ooooo podiamos recorrer todo con findall/3 y arreglar el tema de los duplicados con sort/2 
-- ***Desicion:*** elegimos tirar por salud y recorrer con findall/3 para obtener todas las ternas y aplicarles el sort/2 para eliminar duplicados
-- ***Consecuencias:*** comos e dijo arriba, sort ya hace todo el trabajo de filtro, y como igual teniamos que ordenarlas por orden lexicografico, pues matamos dos pajaros de un tiro. (todo esto es si se valido el mazo primero)
+- ***Contexto:*** En `mundo_chiquito/0` se deben imprimir todas las jugadas válidas `terna(M, P, B)` sin repetidos y en orden lexicográfico. Si un mazo tiene varias entradas `en_mazo/2` para la misma carta o múltiples copias, el backtracking de `terna/3` puede generar la misma jugada más de una vez.
+- ***Opciones:***
+  1. Filtrar los duplicados manualmente escribiendo predicados recursivos que revisen si cada terna ya apareció antes.
+  2. Recolectar todas las soluciones con `findall/3` y aplicar `sort/2` sobre la lista resultante.
+- ***Decisión:*** Elegimos recolectar todas las ternas con `findall/3` y pasarlas por `sort/2`.
+- ***Consecuencias:*** Como `sort/2` elimina duplicados y ordena los elementos en orden estándar al mismo tiempo, resolvemos ambos requisitos del enunciado de una sola vez con código mucho más limpio y fácil de mantener.
 
 ## D-003 Detección declarativa de errores de integridad del mazo mediante generación exhaustiva
-*redactado por:* [Renata]
+*Redactado por:* [Renata]
 - ***Contexto:*** Se requiere determinar si un mazo cargado en memoria es válido (`mazo_valido/0`) y, en caso contrario, reportar todos los errores presentes sin duplicados y en orden estándar (`errores_mazo/1`). Los posibles errores abarcan reglas del catálogo (atributos fuera del dominio permitido, niveles fuera del rango `[1, 12]`, poderes negativos o no múltiplos de 50, nombres duplicados en catálogo) y reglas de composición del mazo y la mano (cartas inexistentes en catálogo, conjuros en la mano, cantidades de copias fuera de `[1, 3]` o entradas repetidas en `en_mazo/2`).
 
 - ***Opciones:***
@@ -33,7 +37,7 @@
   * Para detectar entradas duplicadas (`duplicada/1` y `repetida_en_mazo/1`), cada cláusula ejecuta un `findall/3` interno por cada instancia encontrada en la base de conocimiento, lo cual realiza trabajo redundante si una misma carta aparece repetida varias veces, aunque `sort/2` al final filtra los términos idénticos y el costo es despreciable dado el tamaño acotado de un mazo (≤ 60 cartas).
 
 ## D-004 Control global de nodos visitados en la búsqueda en anchura (`cadena_minima/3`)
-*redactado por:* [Gastón y Renata]
+*Redactado por:* [Gastón y Renata]
 
 - ***Contexto:*** Para encontrar la cadena más corta de mostros compatibles entre dos cartas (`cadena_minima/3`), el grafo de compatibilidad del catálogo presenta numerosos ciclos y caminos convergentes (varias rutas distintas alcanzan el mismo mostro intermedio en la misma profundidad). Un BFS clásico que solo verifica que el siguiente nodo no pertenezca al camino actual (`\+ member(Sig, [Actual | Resto])`) evita ciclos dentro de una misma rama, pero re-expande los mismos nodos desde ramas paralelas.
 - ***Opciones:***
@@ -48,10 +52,28 @@
     - Se requiere actualizar y concatenar la lista `Visitados` en cada paso de expansión mediante `findall/3` y `append/3`, añadiendo un parámetro extra al predicado auxiliar `bfs/4`.
 
 
-## D-005 DGC, presedencia correcta, recursion izquierda
-*redactado por:* [Gastón]
+## D-005 Gramática DCG estratificada y eliminación de recursión izquierda
+*Redactado por:* [Gastón]
 
-- ***Contexto:*** si hacemos que la gramatica tenga recursion a la izquierda, morimos, porque el programa se quedaria pegado en un bucle infinito, entonces hay que hacer que la gramatica no tenga recursion izquierda. Ademas, los operadores "o", "y", "no" se les debe dar explisitamente una presedencia 
-- ***Opciones:*** podemos crear las expresiones expr_o/1 expr_y/1 expr_no/1 donde reciban la exprsion hecha de una vez con los sinbolos terminales y ni terminales oooo podemos a probechar y eliminar la recursion de la regla escribiendo una regla intermedia que sea la recursiva 
-- ***Decisión:*** logicamente, elegimos lasegunda. Si le soy sincero, no hubo mucho que considerar aqui, pues prolog no usa algo como LALR, sino que como ya tenemos el bactracking que hacemos sobre el arbol, y que las DCG se traduzcan de una vez a clausulas, pues es muy directo escribir gramaticas aqui
-- ***Consecuencias:*** esto nos permite seguir escribiendo las reglas con las mismas expresiones de simbolos no terinales y terminales, ed decir, sigue siendo super legible, ademas de que eliminamos la recursion izquierda, y de recontrapaso, el arbol que se construye ya muestra la asociatividad/precedencia del "no", el "y" y "o" en ese orden
+- ***Contexto:*** Al diseñar la DCG para `leer_consulta/2`, una gramática escrita de forma directa con recursión por la izquierda haría que Prolog entrara en un ciclo infinito al analizar expresiones. Además, la gramática debe respetar la precedencia de los operadores lógicos (`no` liga más fuerte que `y`, y `y` más fuerte que `o`).
+- ***Opciones:***
+  1. Intentar reconocer expresiones compuestas directamente en una sola regla plana y resolver la agrupación después.
+  2. Estratificar la gramática en niveles por precedencia (`expr_o`, `expr_y`, `expr_no`) y eliminar la recursión izquierda usando reglas auxiliares recursivas por la derecha con acumulador (`resto_o`, `resto_y`).
+- ***Decisión:*** Elegimos la segunda opción. Dado que Prolog analiza las DCG de forma descendente con backtracking, estratificar las reglas y pasar la recursión a la derecha es la manera más natural y directa de evitar bucles infinitos.
+- ***Consecuencias:*** La gramática queda muy legible y fácil de seguir, garantiza que el análisis siempre termine y construye directamente el término de Prolog con la asociatividad y precedencia exactas que luego consume `cartas/2`.
+
+## D-006 Clasificación y uso de cortes (`!`) en `mundo_chiquito.pl`
+*Redactado por:* [Renata]
+
+- ***Contexto:*** La especificación exige documentar cada corte (`!`) indicando si es verde o rojo y por qué hace falta. Durante el desarrollo de `mundo_chiquito.pl` se introdujeron cortes en cuatro predicados (`procesar_lectura/2`, `cadena_minima/3`, `leer_consulta/2` y `normalizar_token/2`) para controlar el backtracking en casos base y evitar alternativas redundantes.
+- ***Opciones:***
+  1. **Eliminar todos los cortes:** dejar que Prolog explore todas las cláusulas por backtracking y confiar únicamente en las guardas lógicas (`Termino \== end_of_file`, `X \== Y`, `\+ number_string(_, Str)`).
+  2. **Mantener cortes verdes únicamente donde aportan determinismo limpio:** conservar el corte solo cuando las cláusulas siguientes ya son mutuamente excluyentes por guarda explícita, garantizando que el corte no altere el conjunto de soluciones declarativas.
+- ***Decisión:*** Elegimos la **opción 2**, asegurando que los cuatro cortes presentes en `mundo_chiquito.pl` sean estrictamente **cortes verdes**:
+  1. **`procesar_lectura(end_of_file, _) :- !.`**: la segunda cláusula exige `Termino \== end_of_file`, por lo que ambas ramas son mutuamente excluyentes. El corte evita dejar un punto de elección abierto al terminar de leer el archivo.
+  2. **`cadena_minima(X, X, [X]) :- mostro(X, _, _, _), !.`**: la segunda cláusula exige `X \== Y`. El corte evita que, al pedir más soluciones por backtracking para un mismo nodo origen y destino, el BFS busque ciclos de longitud mayor que 1.
+  3. **`normalizar_token(Str, Num) :- number_string(Num, Str), !.`**: la segunda cláusula incluye la guarda `\+ number_string(_, Str)`. Ambos casos forman una partición exacta entre cadenas numéricas y no numéricas.
+  4. **`leer_consulta(Texto, Consulta) :- ..., phrase(consulta(Consulta), Tokens), !.`**: la gramática estratificada sin recursión izquierda posee una única derivación válida por oración bien formada; el corte elimina el punto de elección residual de `phrase/2` una vez reconocida la consulta.
+- ***Consecuencias:***
+  - **Positivas:** No existe ningún corte rojo en el programa; si se retiraran los `!`, el significado lógico (las respuestas generadas) no cambiaría, pero gracias a ellos el intérprete libera memoria de pila y no deja *choicepoints* innecesarios (lo cual también evita advertencias en `plunit`).
+  - **Negativas:** Requiere mantener explícitas las guardas complementarias en las cláusulas siguientes (`Termino \== end_of_file`, `X \== Y`, `\+ number_string(_, Str)`) para que los cortes no se vuelvan rojos si alguien modifica una cláusula en el futuro.
